@@ -9,7 +9,7 @@ Gestión ganadera en el campo, **con o sin señal**:
 
 Cada establecimiento se conecta a su propio Apps Script (`Campo.gs`) con una clave de acceso.
 
-Dirección: https://arnoldogonzaleztorres-star.github.io/atalaya-ganadera/
+Dirección: https://arnoldogonzaleztorres-star.github.io/Atalaya-ganadera/
 
 ---
 © 2026 Arnoldo González Torres. Todos los derechos reservados.
