@@ -1,12 +1,17 @@
-# App del campo — INAMBÚ / Las Ruinas
+# Atalaya Ganadera
 
-App para el celular que funciona **sin señal**:
+Gestión ganadera en el campo, **con o sin señal**:
 
-- Mapa satelital de los potreros con su ocupación y días libres, y "📍 dónde estoy".
-- Lista de potreros con los lotes, las categorías, las cantidades y los pesos.
+- Mapa satelital de los potreros con ocupación, días libres y "📍 dónde estoy".
+- Potreros con sus lotes, categorías, cantidades y pesos.
 - Consulta de caravanas: último peso, GDP, SNIG y últimos registros.
-- Carga de **movimientos** y **lluvias**. Lo cargado queda guardado en el celular y se sube solo a la planilla cuando vuelve la señal.
+- Carga de movimientos y lluvias que se suben solas a la planilla cuando vuelve la señal.
 
-Cada campo (INAMBÚ, Las Ruinas) se conecta a su propio Apps Script con el archivo `Campo.gs` y una clave.
+Cada establecimiento se conecta a su propio Apps Script (`Campo.gs`) con una clave de acceso.
 
-Dirección: https://arnoldogonzaleztorres-star.github.io/inambu-campo/
+Dirección: https://arnoldogonzaleztorres-star.github.io/atalaya-ganadera/
+
+---
+© 2026 Arnoldo González Torres. Todos los derechos reservados.
+Este software no es de uso libre: queda prohibida su copia, modificación, distribución o uso
+sin autorización escrita del autor.

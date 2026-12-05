@@ -1,4 +1,7 @@
 /* =====================================================================
+ * ATALAYA GANADERA — © 2026 Arnoldo González Torres. Todos los derechos reservados.
+ * Prohibida su copia, modificación o distribución sin autorización escrita del autor.
+ * ---------------------------------------------------------------------
  * App del campo — INAMBÚ / Las Ruinas
  * Funciona sin señal: guarda en el celular una copia de los potreros, lotes,
  * caravanas y el mapa; lo que se carga queda "pendiente" y se sube solo a la
