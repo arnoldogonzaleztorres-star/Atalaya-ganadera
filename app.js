@@ -8,7 +8,7 @@
 
 const PRESETS = {
   INAMBU: { nombre: 'INAMBÚ', url: 'https://script.google.com/macros/s/AKfycbymyyM7tvZgYK31YSeMQBg7gCKNhxWHIkDeMe7YB4A4tbUMAO-xgkXPw6b9bFA_JoiJ/exec' },
-  RUINAS: { nombre: 'Las Ruinas', url: '' },
+  RUINAS: { nombre: 'Las Ruinas', url: 'https://script.google.com/macros/s/AKfycbxUcqpInOPDfNIBrOeCx9rqid3AVoISNwX2pzD9hNdynZxVBW1OZJJ2ppW82NREDuhOdA/exec' },
   OTRO: { nombre: '', url: '' }
 };
 const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
