@@ -196,7 +196,7 @@ function dibujarMapa() {
     }
   }).addTo(S.map);
   if (!dibujarMapa._centrado) {
-    try { S.map.fitBounds(S.capa.getBounds(), { padding: [10, 10] }); dibujarMapa._centrado = true; } catch (e) { /* sin geometría */ }
+    try { S.map.invalidateSize(); S.map.fitBounds(S.capa.getBounds(), { padding: [10, 10] }); dibujarMapa._centrado = true; } catch (e) { /* sin geometría */ }
   }
 }
 
