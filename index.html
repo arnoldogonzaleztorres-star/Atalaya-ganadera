@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2e7d32">
+  <title>Campo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="barra">
+    <button id="btnCampo" class="campo">—</button>
+    <span id="estadoRed" class="red"></span>
+    <button id="btnPend" class="pend" title="Pendientes de subir">⬆ <b id="nPend">0</b></button>
+  </header>
+
+  <main>
+    <!-- MAPA -->
+    <section id="v-mapa" class="vista">
+      <div id="mapa"></div>
+      <button id="btnGps" class="flot" title="Dónde estoy">📍</button>
+      <div id="avisoDatos" class="aviso"></div>
+    </section>
+
+    <!-- POTREROS -->
+    <section id="v-potreros" class="vista">
+      <div class="pad">
+        <input id="buscaPot" type="search" placeholder="Buscar potrero…" autocomplete="off">
+        <label class="chk"><input type="checkbox" id="soloOcup"> Solo con animales</label>
+        <div id="listaPot"></div>
+      </div>
+    </section>
+
+    <!-- CARAVANAS -->
+    <section id="v-caravanas" class="vista">
+      <div class="pad">
+        <input id="buscaCar" type="search" inputmode="numeric" placeholder="Últimos dígitos de la caravana…" autocomplete="off">
+        <div id="resCar" class="ayuda">Escribí al menos 4 dígitos.</div>
+      </div>
+    </section>
+
+    <!-- CARGAR -->
+    <section id="v-cargar" class="vista">
+      <div class="pad">
+        <div class="seg">
+          <button data-form="mov" class="on">🐄 Movimiento</button>
+          <button data-form="llu">🌧 Lluvia</button>
+        </div>
+
+        <form id="f-mov" class="form">
+          <label>Fecha <input type="date" id="movFecha" required></label>
+          <label>Potrero de origen
+            <select id="movOrigen" required></select>
+          </label>
+          <label>Lote / categoría
+            <select id="movLote" required></select>
+          </label>
+          <div class="fila">
+            <label>Cantidad <input type="number" id="movCant" inputmode="numeric" min="1" required></label>
+            <label>Peso prom. (kg) <input type="number" id="movPeso" inputmode="decimal" min="0" step="0.1" placeholder="opcional"></label>
+          </div>
+          <label>Potrero de destino
+            <select id="movDestino" required></select>
+          </label>
+          <label>Observación <input type="text" id="movObs" placeholder="ej. destete"></label>
+          <button type="submit" class="grande">Guardar movimiento</button>
+          <div id="movMsg" class="msg"></div>
+        </form>
+
+        <form id="f-llu" class="form oculto">
+          <label>Fecha <input type="date" id="lluFecha" required></label>
+          <label>Establecimiento <select id="lluEst" required></select></label>
+          <label>Milímetros <input type="number" id="lluMm" inputmode="decimal" min="0" step="0.5" required></label>
+          <button type="submit" class="grande">Guardar lluvia</button>
+          <div id="lluMsg" class="msg"></div>
+          <div id="lluUlt" class="ayuda"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PENDIENTES / AJUSTES -->
+    <section id="v-ajustes" class="vista">
+      <div class="pad">
+        <h3>Pendientes de subir</h3>
+        <div id="listaPend"></div>
+        <button id="btnSubir" class="grande">⬆ Subir ahora</button>
+
+        <h3>Datos en el celular</h3>
+        <div id="infoDatos" class="ayuda"></div>
+        <button id="btnBajar" class="grande sec">⬇ Bajar datos de nuevo</button>
+        <button id="btnTiles" class="grande sec">🛰 Bajar mapa satelital</button>
+        <div id="tilesMsg" class="msg"></div>
+
+        <h3>Campos</h3>
+        <div id="listaCampos"></div>
+        <button id="btnNuevoCampo" class="grande sec">＋ Agregar campo</button>
+        <p class="ayuda version">App del campo · v1</p>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-v="mapa" class="on">🗺<span>Mapa</span></button>
+    <button data-v="potreros">📋<span>Potreros</span></button>
+    <button data-v="caravanas">🏷<span>Caravanas</span></button>
+    <button data-v="cargar">✍️<span>Cargar</span></button>
+    <button data-v="ajustes">⬆<span>Subir</span></button>
+  </nav>
+
+  <!-- Ficha de potrero -->
+  <div id="hoja" class="hoja oculto">
+    <div class="hoja-in">
+      <button class="cerrar" id="hojaCerrar">✕</button>
+      <div id="hojaCont"></div>
+    </div>
+  </div>
+
+  <!-- Configurar campo -->
+  <div id="dlgCampo" class="hoja oculto">
+    <div class="hoja-in">
+      <button class="cerrar" id="dlgCampoCerrar">✕</button>
+      <h3>Conectar un campo</h3>
+      <form id="fCampo" class="form">
+        <label>Campo
+          <select id="cfPreset">
+            <option value="INAMBU">INAMBÚ</option>
+            <option value="RUINAS">Las Ruinas</option>
+            <option value="OTRO">Otro…</option>
+          </select>
+        </label>
+        <label>Nombre <input id="cfNombre" required></label>
+        <label>Dirección de la app (termina en /exec) <input id="cfUrl" required></label>
+        <label>Clave <input id="cfClave" required autocomplete="off" autocapitalize="off"></label>
+        <label>Quién carga en este celular <input id="cfUsuario" placeholder="ej. Pablo" required></label>
+        <button type="submit" class="grande">Conectar y bajar datos</button>
+        <div id="cfMsg" class="msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast oculto"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

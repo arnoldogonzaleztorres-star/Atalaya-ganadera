@@ -1,0 +1,185 @@
+/* =====================================================================
+ * APP DEL CAMPO (sin conexión) — conexión con la planilla
+ * ---------------------------------------------------------------------
+ * La usa la app instalable del celular (github: inambu-campo). Todo entra
+ * por doPost con { campo: 'acción', clave: '...' }.
+ *  - 'ping'  : prueba la conexión.
+ *  - 'datos' : baja potreros, lotes, mapa, caravanas y lluvias para usar sin señal.
+ *  - 'subir' : sube lo cargado sin señal (movimientos, lluvias). Cada carga trae un
+ *              id único y se anota en la hoja CAMPO_LOG, así nunca se aplica dos veces
+ *              aunque el celular la mande de nuevo.
+ * Clave: Propiedades del script → CAMPO_CLAVE. Para verla, ejecutar campoVerClave()
+ * y mirar el registro de ejecución.
+ * ===================================================================== */
+
+var CAMPO = { LOG: 'CAMPO_LOG', VERSION: 1 };
+
+function campoClave_() {
+  var p = PropertiesService.getScriptProperties();
+  var c = p.getProperty('CAMPO_CLAVE');
+  if (!c) {
+    c = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    p.setProperty('CAMPO_CLAVE', c);
+  }
+  return c;
+}
+
+/** Ejecutar desde el editor para ver la clave que se pone en la app del campo. */
+function campoVerClave() {
+  var c = campoClave_();
+  Logger.log('Clave de la app del campo: ' + c);
+  return c;
+}
+
+function campoJson_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function campoDoPost_(e) {
+  var d;
+  try { d = JSON.parse(e.postData.contents); } catch (x) { return campoJson_({ ok: false, error: 'Pedido inválido.' }); }
+  if (!d || !d.clave || String(d.clave).trim() !== campoClave_()) {
+    return campoJson_({ ok: false, error: 'Clave incorrecta.' });
+  }
+  try {
+    if (d.campo === 'ping') {
+      return campoJson_({ ok: true, planilla: SpreadsheetApp.getActive().getName(), version: CAMPO.VERSION });
+    }
+    if (d.campo === 'datos') return campoJson_(campoDatos_());
+    if (d.campo === 'subir') return campoJson_(campoSubir_(d.items || [], d.usuario || ''));
+    return campoJson_({ ok: false, error: 'Acción desconocida.' });
+  } catch (err) {
+    return campoJson_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+/* ---------------------------- BAJAR DATOS ---------------------------- */
+
+function campoDatos_() {
+  var tz = Session.getScriptTimeZone();
+  var app = getAppDataMapa();
+
+  var geo = getMapGeoJSON();
+  try {
+    if (typeof getPoligonosExtra === 'function') {
+      var extra = getPoligonosExtra() || [];
+      if (extra.length) geo = { type: 'FeatureCollection', features: (geo.features || []).concat(extra) };
+    }
+  } catch (e) { /* sin áreas extra */ }
+
+  var lluvias = [];
+  try { lluvias = getAppDataLluvias() || []; } catch (e) { lluvias = []; }
+  var estLluvia = {};
+  lluvias.forEach(function (l) { if (l.establecimiento) estLluvia[String(l.establecimiento).toUpperCase()] = true; });
+
+  var cerrados = [];
+  try { if (typeof cieCerradosHoy === 'function') cerrados = cieCerradosHoy() || []; } catch (e) { cerrados = []; }
+
+  return {
+    ok: true,
+    version: CAMPO.VERSION,
+    planilla: SpreadsheetApp.getActive().getName(),
+    bajado: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm'),
+    potreros: app.potreros || [],
+    lotes: app.lotes || [],
+    mapa: app.mapa || {},
+    geo: geo,
+    cerrados: cerrados,
+    lluvias: lluvias.slice(-400),
+    establecimientosLluvia: Object.keys(estLluvia),
+    caravanas: campoCaravanas_()
+  };
+}
+
+/** Caravanas en forma corta: último peso, primer peso, GDP, SNIG y los últimos registros. */
+function campoCaravanas_() {
+  var r;
+  try { r = carConsultar(['*'], false); } catch (e) { return []; }
+  return (r.animales || []).map(function (a) {
+    var s = a.resumen || {};
+    var sg = a.snig || null;
+    return {
+      r: a.rfid,
+      v: a.visual,
+      up: s.ultimoPeso, uf: s.ultimaFecha,
+      pp: s.primerPeso, pf: s.primerFecha,
+      g: s.gdpTotal, gu: s.gdpUltima,
+      sn: sg ? { sexo: sg.sexo || '', raza: sg.raza || '', edad: sg.edadMeses, cat: sg.categoria || '' } : null,
+      reg: (a.registros || []).slice(-6).map(function (x) {
+        return { f: x.fecha, t: x.tipo, p: x.peso, d: x.detalle, n: x.nombre };
+      })
+    };
+  });
+}
+
+/* ---------------------------- SUBIR CARGAS ---------------------------- */
+
+function campoLogHoja_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(CAMPO.LOG);
+  if (!sh) {
+    sh = ss.insertSheet(CAMPO.LOG);
+    sh.getRange(1, 1, 1, 7).setValues([['ID', 'Subido', 'Cargado_en_celular', 'Tipo', 'Usuario', 'Resultado', 'Datos']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function campoYaSubidos_(sh) {
+  var hechos = {};
+  var n = sh.getLastRow();
+  if (n < 2) return hechos;
+  sh.getRange(2, 1, n - 1, 6).getValues().forEach(function (r) {
+    if (r[0] && String(r[5]).indexOf('OK') === 0) hechos[String(r[0])] = String(r[5]);
+  });
+  return hechos;
+}
+
+function campoSubir_(items, usuario) {
+  var sh = campoLogHoja_();
+  var hechos = campoYaSubidos_(sh);
+  var res = [];
+  items.forEach(function (it) {
+    var id = String(it && it.id || '');
+    if (!id) { res.push({ id: id, ok: false, error: 'Carga sin id.' }); return; }
+    if (hechos[id]) { res.push({ id: id, ok: true, repetido: true, mensaje: hechos[id] }); return; }
+    var resultado, ok = true, mensaje = '';
+    try {
+      mensaje = campoAplicar_(it, usuario);
+      resultado = 'OK ' + mensaje;
+    } catch (err) {
+      ok = false;
+      mensaje = String(err && err.message ? err.message : err);
+      resultado = 'ERROR ' + mensaje;
+    }
+    sh.appendRow([id, new Date(), it.creado || '', it.tipo || '', usuario || it.usuario || '', resultado,
+                  JSON.stringify(it.datos || {}).slice(0, 2000)]);
+    if (ok) hechos[id] = resultado;
+    res.push({ id: id, ok: ok, mensaje: mensaje, error: ok ? '' : mensaje });
+  });
+  return { ok: true, resultados: res };
+}
+
+function campoAplicar_(it, usuario) {
+  var d = it.datos || {};
+  var quien = String(usuario || it.usuario || 'App campo');
+  if (it.tipo === 'mover') {
+    var r = moverYUnificar({
+      origen: d.origen, destino: d.destino,
+      lote: d.lote || d.lote_id, lote_id: d.lote_id,
+      categoria: d.categoria || 'SIN CATEGORIA',
+      cantidad: Number(d.cantidad),
+      peso: (d.peso === '' || d.peso == null) ? null : Number(d.peso),
+      fecha_efectiva: d.fecha_efectiva,
+      usuario: quien,
+      observacion: (String(d.observacion || '').trim() || 'Movimiento cargado en el campo') + ' [app campo]'
+    });
+    return 'Movimiento ' + d.cantidad + ' de ' + d.origen + ' a ' + d.destino + (r && r.unificados ? ' (unificado)' : '');
+  }
+  if (it.tipo === 'lluvia') {
+    guardarLluvia({ fecha: d.fecha, establecimiento: d.establecimiento, mm: Number(d.mm),
+                    observacion: String(d.observacion || ''), usuario: quien + ' (app campo)' });
+    return 'Lluvia ' + d.mm + ' mm ' + d.fecha;
+  }
+  throw new Error('Tipo de carga desconocido: ' + it.tipo);
+}
