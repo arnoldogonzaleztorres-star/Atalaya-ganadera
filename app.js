@@ -125,6 +125,7 @@ function armarVista() {
   lotes.forEach((l) => { (porPot[l.Potrero_IN] = porPot[l.Potrero_IN] || []).push(l); });
 
   const cerrados = {}; (d.cerrados || []).forEach((id) => { cerrados[id] = true; });
+  const cierres = {}; (d.cerradosDetalle || []).forEach((c) => { cierres[c.id] = c; cerrados[c.id] = true; });
   const estado = {};
   const ids = new Set(Object.keys(potIdx).concat(Object.keys(featIdx)));
   ids.forEach((id) => {
@@ -137,6 +138,7 @@ function armarVista() {
     else if (base.estado === 'OCUPADO' || base.grupoOcupado) e = { estado: base.grupoOcupado ? 'OCUPADO' : 'LIBRE', dias: base.grupoOcupado ? null : 0, grupo: !!base.grupoOcupado, cantidad: 0 };
     else e = { estado: base.estado || 'SIN_MOVIMIENTOS', dias: base.dias, libre_desde: base.libre_desde };
     e.cerrado = !!cerrados[id];
+    e.cierre = cierres[id] || null;
     e.lotes = ls;
     estado[id] = e;
   });
@@ -167,7 +169,7 @@ function badgeEstado(e) {
   if (e.estado === 'OCUPADO') h = `<span class="badge ocu">${e.grupo ? 'Grupo ocupado' : fmt(e.cantidad) + ' animales'}</span>`;
   else if (e.dias != null) h = `<span class="badge lib">Libre ${fmt(e.dias)} días</span>`;
   else h = '<span class="badge">Sin datos</span>';
-  if (e.cerrado) h += ' <span class="badge cer">🔒 Cerrado</span>';
+  if (e.cerrado) h += ' <span class="badge cer">🔒 Cerrado' + (e.cierre && e.cierre.desde ? ' desde ' + fechaUY(e.cierre.desde).slice(0, 5) : '') + '</span>';
   return h;
 }
 
@@ -198,9 +200,44 @@ function dibujarMapa() {
       layer.on('click', () => abrirFicha(id));
     }
   }).addTo(S.map);
+  dibujarCruces();
   if (!dibujarMapa._centrado) {
     try { S.map.invalidateSize(); S.map.fitBounds(S.capa.getBounds(), { padding: [10, 10] }); dibujarMapa._centrado = true; } catch (e) { /* sin geometría */ }
   }
+}
+
+/* Potreros cerrados (semillazón, reserva…): una cruz recortada al contorno del potrero. */
+function dibujarCruces() {
+  if (S.cruces) { S.map.removeLayer(S.cruces); S.cruces = null; }
+  const v = S.vista; if (!v || !S.capa) return;
+  S.cruces = L.layerGroup().addTo(S.map);
+  const lista = [];
+  S.capa.eachLayer((lyr) => {
+    const id = lyr.feature && (lyr.feature.properties.id || lyr.feature.properties.IN_ID);
+    const e = v.estado[id];
+    if (!e || !e.cerrado) return;
+    const b = lyr.getBounds();
+    const lineas = [[b.getNorthWest(), b.getSouthEast()], [b.getNorthEast(), b.getSouthWest()]].flatMap((dg) => [
+      L.polyline(dg, { interactive: false, color: '#ffffff', weight: 5, opacity: 0.8 }),
+      L.polyline(dg, { interactive: false, color: '#b71c1c', weight: 3, opacity: 1 })
+    ]);
+    lineas.forEach((l) => l.addTo(S.cruces));
+    lista.push({ lyr, lineas });
+  });
+  setTimeout(() => {
+    lista.forEach((x, i) => {
+      const path = x.lyr._path; if (!path) return;
+      const svg = path.ownerSVGElement; if (!svg) return;
+      let defs = svg.querySelector('defs');
+      if (!defs) { defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); svg.insertBefore(defs, svg.firstChild); }
+      const n = 'cie' + i + '_' + Date.now();
+      path.setAttribute('id', n + 'p');
+      const cp = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath'); cp.setAttribute('id', n);
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + n + 'p');
+      cp.appendChild(use); defs.appendChild(cp);
+      x.lineas.forEach((l) => { if (l._path) l._path.setAttribute('clip-path', 'url(#' + n + ')'); });
+    });
+  }, 0);
 }
 
 function dentroPoligono(lat, lng, f) {
@@ -281,6 +318,7 @@ function abrirFicha(id) {
     <h2>${esc(nombrePot(id))}</h2>
     <div class="ayuda">${esc(p.Tipo || '')}${p.USO_SUELO ? ' · ' + esc(p.USO_SUELO) : ''}${ha ? ' · ' + fmt(ha, 1) + ' ha' : ''}</div>
     <div>${badgeEstado(e)}${e.estado === 'OCUPADO' && ha && e.cantidad ? ` <span class="badge">${fmt(e.cantidad / ha, 1)} cab/ha</span>` : ''}</div>
+    ${e.cerrado && e.cierre ? `<div class="cierre">🔒 Cerrado desde ${fechaUY(e.cierre.desde)}${e.cierre.hasta ? ' hasta ' + fechaUY(e.cierre.hasta) : ''}${e.cierre.motivo ? '<br><small>Motivo: ' + esc(e.cierre.motivo) + '</small>' : ''}</div>` : ''}
     ${e.libre_desde && e.estado !== 'OCUPADO' ? `<div class="ayuda">Libre desde ${fechaUY(e.libre_desde)}</div>` : ''}
     ${filas ? `<table class="lotes">${filas}</table>` : '<p class="ayuda">Sin animales.</p>'}
     <div class="acciones">
