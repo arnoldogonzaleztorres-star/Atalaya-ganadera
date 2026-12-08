@@ -183,3 +183,60 @@ function campoAplicar_(it, usuario) {
   }
   throw new Error('Tipo de carga desconocido: ' + it.tipo);
 }
+
+
+/* =====================================================================
+ * BAJA / REACTIVAR POTREROS DESDE EL MAPA (V-BAJA 08/12/2026)
+ * Dar de baja = Activo "no" en la hoja POTREROS. No borra nada:
+ * movimientos, pesadas y cierres quedan. Se puede reactivar.
+ * No deja dar de baja un potrero con animales.
+ * ===================================================================== */
+function potPuedoDarBaja() {
+  // En Las Ruinas solo el dueño (administrador); en INAMBÚ no hay usuarios con link personal.
+  if (typeof lrEmailActual_ !== 'function') return true;
+  try { return lrEmailActual_() === String(Session.getEffectiveUser().getEmail()).toLowerCase(); } catch (e) { return false; }
+}
+
+function potCambiarActivo(id, activar, nota) {
+  if (!potPuedoDarBaja()) throw new Error('Solo el administrador puede dar de baja o reactivar potreros.');
+  id = nucTxt_(id);
+  if (!id) throw new Error('Falta el potrero.');
+  const ID = id.toUpperCase();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    let P = nucLeer_(NUC.POTREROS);
+    const cAct0 = nucCol_(P, 'Activo', false);
+    if (cAct0 < 0) throw new Error('La hoja POTREROS no tiene la columna Activo.');
+    ['Baja_fecha', 'Baja_usuario', 'Baja_nota'].forEach(function (n) { nucAsegurarColumna_(P.sh, n); });
+    P = nucLeer_(NUC.POTREROS);
+    const cId = nucCol_(P, 'IN_ID'), cAct = nucCol_(P, 'Activo');
+    let fila = -1;
+    for (let i = 1; i < P.values.length; i++) {
+      if (nucTxt_(P.values[i][cId]).toUpperCase() === ID) { fila = i; break; }
+    }
+    if (fila < 0) throw new Error('No encuentro ' + id + ' en la hoja POTREROS.');
+    if (!activar) {
+      const A = nucLeer_(NUC.ANIMALES), cA = nucColsA_(A);
+      let cab = 0;
+      A.values.slice(1).forEach(function (r) {
+        if (nucActivo_(r[cA.active]) && nucTxt_(r[cA.pot]).toUpperCase() === ID) cab += nucNum_(r[cA.qty]);
+      });
+      if (cab > 0) throw new Error(id + ' tiene ' + cab + ' animales. Movelos antes de darlo de baja.');
+    }
+    let usuario = '';
+    try { usuario = Session.getActiveUser().getEmail() || ''; } catch (e) { usuario = ''; }
+    const fr = fila + 1, sh = P.sh;
+    sh.getRange(fr, cAct + 1).setValue(activar ? 'SI' : 'no');
+    sh.getRange(fr, nucCol_(P, 'Baja_fecha') + 1).setValue(activar ? '' : new Date());
+    sh.getRange(fr, nucCol_(P, 'Baja_usuario') + 1).setValue(usuario);
+    const tz = Session.getScriptTimeZone();
+    sh.getRange(fr, nucCol_(P, 'Baja_nota') + 1).setValue(activar
+      ? 'Reactivado ' + Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy')
+      : nucTxt_(nota));
+    SpreadsheetApp.flush();
+    return { ok: true, id: id, activo: activar ? 'SI' : 'no' };
+  } finally {
+    lock.releaseLock();
+  }
+}
