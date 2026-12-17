@@ -21,7 +21,7 @@
 </head>
 <body>
 <div class="caja">
-  <h1>🎤 Dictado para el mapa</h1>
+  <h1 id="tit">🎤 Dictado para el mapa</h1>
   <div id="est">Preparando el micrófono…</div>
   <textarea id="txt" placeholder="Lo que digas aparece acá. También podés corregirlo escribiendo."></textarea>
   <div class="bts">
@@ -34,6 +34,8 @@
 </div>
 <script>
 (function(){
+  var campo = (new URLSearchParams(location.search).get("campo") || "").trim();
+  if (campo) { document.title = "Dictado · " + campo; document.getElementById("tit").textContent = "🎤 Dictado · " + campo; }
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var txt = document.getElementById("txt"), est = document.getElementById("est"), bmic = document.getElementById("mic");
   var rec = null, activo = false, fijo = "";

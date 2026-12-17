@@ -409,7 +409,8 @@ var VZ_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var VZ_DICTAR = "https://arnoldogonzaleztorres-star.github.io/Atalaya-ganadera/dictar.html";
 function vzEscuchar(){
   /* Google no deja usar el micrófono dentro de la app: se dicta en una ventanita propia que devuelve el texto. */
-  var w = window.open(VZ_DICTAR, "atalayaDictado", "width=480,height=460");
+  var campo = ""; try { var tt = document.querySelector(".top .title"); if (tt) campo = tt.innerText.split("\n").map(function(x){ return x.trim(); }).filter(Boolean).pop() || ""; } catch (e) {}
+  var w = window.open(VZ_DICTAR + (campo ? "?campo=" + encodeURIComponent(campo) : ""), "atalayaDictado", "width=480,height=460");
   if (!w) { vzMsg("El navegador bloqueó la ventanita de dictado: permití las ventanas emergentes para este sitio (ícono a la derecha de la dirección), o escribí la frase.", "error"); return; }
   try { w.focus(); } catch (e) {}
   vzMsg("🎤 Hablá en la ventanita que se abrió y al terminar tocá «Listo».");
