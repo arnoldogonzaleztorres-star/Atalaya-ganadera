@@ -1,6 +1,6 @@
 <!-- ================= MODULO VOZ EN EL MAPA (V-VOZ 17/12/2026) ================= -->
 <style>
-#vzFlot{position:fixed;left:14px;bottom:86px;z-index:2500;width:62px;height:62px;border-radius:50%;border:0;background:#2e7d32;color:#fff;font-size:30px;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#vzFlot{background:#2e7d32 !important;color:#fff !important;font-weight:bold;white-space:nowrap}
 #vzOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:3000;display:none;align-items:flex-start;justify-content:center;overflow:auto}
 #vzOverlay .vzBox{background:#fff;max-width:760px;width:96%;margin:20px auto;border-radius:12px;padding:12px 14px;font-family:Arial,sans-serif}
 #vzOverlay .vzHead{display:flex;align-items:center;gap:8px}#vzOverlay .vzHead b{flex:1;font-size:18px;color:#173b1d}
@@ -15,7 +15,8 @@
 #vzOverlay .vzGuardar{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:bold;cursor:pointer}
 #vzOverlay .vzMini{background:#eee;border:1px solid #bbb;border-radius:7px;padding:6px 10px;cursor:pointer}
 </style>
-<button id="vzFlot" title="Cargar hablando" onclick="abrirVozMapa()">🎤</button>
+<button id="vzFlot" title="Cargar hablando" onclick="abrirVozMapa()">🎤 HABLAR</button>
+<script>(function(){function p(){var t=document.querySelector(".top"),b=document.getElementById("vzFlot");if(!t||!b)return;var a=document.getElementById("btnActualizar");if(a&&a.parentNode===t)t.insertBefore(b,a);else t.appendChild(b);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",p);else p();})();</script>
 <div id="vzOverlay" onclick="if(event.target===this) cerrarVozMapa()">
  <div class="vzBox">
   <div class="vzHead"><b>🎤 Cargar hablando</b><button class="vzMini" onclick="vzCtx=null;vzCargar()">↻</button><button class="vzMini" onclick="cerrarVozMapa()">✕ CERRAR</button></div>
