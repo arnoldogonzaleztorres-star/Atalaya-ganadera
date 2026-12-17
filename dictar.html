@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atalaya · Dictado</title>
+<style>
+  body{margin:0;font:16px Arial,sans-serif;background:#f4f8f4;color:#1b2b1d}
+  .caja{padding:14px}
+  h1{font-size:18px;margin:0 0 8px;color:#173b1d}
+  #est{font-size:14px;margin:6px 0 10px;color:#555;min-height:20px}
+  #est.on{color:#b00020;font-weight:bold}
+  textarea{width:100%;box-sizing:border-box;min-height:140px;padding:10px;font-size:17px;border:1px solid #aaa;border-radius:8px}
+  .bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{border:0;border-radius:8px;padding:11px 14px;font-size:15px;font-weight:bold;cursor:pointer}
+  #listo{background:#2e7d32;color:#fff;flex:1}
+  #mic{background:#1f5f8b;color:#fff}
+  #canc{background:#e5e5e5;color:#333}
+  .ayuda{font-size:13px;color:#666;margin-top:10px;line-height:1.35}
+</style>
+</head>
+<body>
+<div class="caja">
+  <h1>🎤 Dictado para el mapa</h1>
+  <div id="est">Preparando el micrófono…</div>
+  <textarea id="txt" placeholder="Lo que digas aparece acá. También podés corregirlo escribiendo."></textarea>
+  <div class="bts">
+    <button id="listo">✔ Listo, mandar al mapa</button>
+    <button id="mic">⏹ Pausar</button>
+    <button id="canc">Cancelar</button>
+  </div>
+  <div class="ayuda">La primera vez el navegador pregunta si permitís el micrófono: tocá <b>Permitir</b>. Después lo recuerda.<br>
+  Podés decir varias cosas seguidas separadas por "después".</div>
+</div>
+<script>
+(function(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var txt = document.getElementById("txt"), est = document.getElementById("est"), bmic = document.getElementById("mic");
+  var rec = null, activo = false, fijo = "";
+  function estado(t, on){ est.textContent = t; est.className = on ? "on" : ""; }
+  function boton(){ bmic.textContent = activo ? "⏹ Pausar" : "🎤 Seguir dictando"; }
+  function arrancar(){
+    if (!SR) { estado("Este navegador no permite dictar. Usá Chrome o Edge, o escribí la frase."); bmic.style.display = "none"; return; }
+    fijo = txt.value.trim();
+    rec = new SR(); rec.lang = "es-UY"; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function(e){
+      var fin = "", prov = "";
+      for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else prov += e.results[i][0].transcript; }
+      txt.value = [fijo, (fin + prov).trim()].filter(Boolean).join(". ");
+    };
+    rec.onerror = function(e){
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { activo = false; boton(); estado("El micrófono está bloqueado. Tocá el candado o el ícono de cámara/micrófono a la izquierda de la dirección, elegí Permitir y tocá «Seguir dictando»."); }
+      else if (e.error !== "no-speech" && e.error !== "aborted") estado("No se pudo escuchar (" + e.error + ").");
+    };
+    rec.onend = function(){ if (activo) { try { fijo = txt.value.trim(); rec.start(); } catch (x) { activo = false; boton(); } } else estado("En pausa. Revisá el texto y tocá «Listo»."); };
+    try { rec.start(); activo = true; boton(); estado("● Escuchando… hablá tranquilo.", true); } catch (x) { activo = false; boton(); }
+  }
+  function parar(){ activo = false; boton(); if (rec) try { rec.stop(); } catch (x) {} }
+  bmic.onclick = function(){ if (activo) parar(); else arrancar(); };
+  document.getElementById("canc").onclick = function(){ parar(); window.close(); };
+  document.getElementById("listo").onclick = function(){
+    parar();
+    var t = txt.value.trim();
+    if (!t) { estado("No hay nada para mandar todavía."); return; }
+    if (window.opener) { window.opener.postMessage({ tipo: "atalaya-dictado", texto: t }, "*"); window.close(); }
+    else { txt.select(); estado("No encuentro el mapa abierto: copiá el texto y pegalo en el cuadro del 🎤."); }
+  };
+  arrancar();
+})();
+</script>
+</body>
+</html>

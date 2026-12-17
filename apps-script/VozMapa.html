@@ -406,16 +406,22 @@ function vzCargar(cb){
   }).withFailureHandler(function(e){ vzMsg("Error: " + (e && e.message ? e.message : e), "error"); }).vozMapaContexto();
 }
 var VZ_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var VZ_DICTAR = "https://arnoldogonzaleztorres-star.github.io/Atalaya-ganadera/dictar.html";
 function vzEscuchar(){
-  if (vzEsc && vzRec) { vzRec.stop(); return; }
-  if (!VZ_SR) { vzMsg("Este navegador no tiene micrófono para dictar: usá Chrome o Edge, o escribí la frase.", "error"); return; }
-  vzRec = new VZ_SR(); vzRec.lang = "es-UY"; vzRec.interimResults = true; vzRec.continuous = false;
-  var base = document.getElementById("vzTxt").value.trim();
-  vzRec.onresult = function(e){ var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; document.getElementById("vzTxt").value = (base ? base + ". " : "") + t; };
-  vzRec.onerror = function(e){ vzEsc = false; vzMic(); if (e.error === "not-allowed") vzMsg("Hay que permitir el micrófono (el navegador lo pide arriba, al lado de la dirección).", "error"); else if (e.error !== "no-speech" && e.error !== "aborted") vzMsg("No se pudo escuchar (" + e.error + ").", "error"); };
-  vzRec.onend = function(){ vzEsc = false; vzMic(); if (document.getElementById("vzTxt").value.trim()) vzEntender(); };
-  try { vzRec.start(); vzEsc = true; vzMic(); vzMsg("🎤 Te escucho… hablá y esperá un segundo al terminar."); } catch (err) { vzEsc = false; vzMic(); }
+  /* Google no deja usar el micrófono dentro de la app: se dicta en una ventanita propia que devuelve el texto. */
+  var w = window.open(VZ_DICTAR, "atalayaDictado", "width=480,height=460");
+  if (!w) { vzMsg("El navegador bloqueó la ventanita de dictado: permití las ventanas emergentes para este sitio (ícono a la derecha de la dirección), o escribí la frase.", "error"); return; }
+  try { w.focus(); } catch (e) {}
+  vzMsg("🎤 Hablá en la ventanita que se abrió y al terminar tocá «Listo».");
 }
+window.addEventListener("message", function(e){
+  if (e.origin !== "https://arnoldogonzaleztorres-star.github.io") return;
+  var d = e.data || {}; if (d.tipo !== "atalaya-dictado") return;
+  var ta = document.getElementById("vzTxt"); if (!ta) return;
+  var b = ta.value.trim(); ta.value = (b ? b + ". " : "") + String(d.texto || "").trim();
+  if (document.getElementById("vzOverlay").style.display !== "flex") abrirVozMapa();
+  if (ta.value.trim()) vzEntender();
+});
 function vzMic(){ var b = document.getElementById("vzBtn"); b.classList.toggle("vzOn", vzEsc); b.innerHTML = vzEsc ? "⏹ Escuchando… tocá para terminar" : "🎤 Tocá y hablá"; }
 function vzEntender(){
   var t = document.getElementById("vzTxt").value.trim();
