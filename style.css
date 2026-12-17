@@ -67,6 +67,7 @@ h3 { margin: 18px 0 8px; color: #2e7d32; }
 .cerrar { position: absolute; top: 10px; right: 10px; border: 0; background: #eee; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; }
 
 .flot { position: absolute; right: 12px; bottom: 16px; z-index: 1000; width: 54px; height: 54px; border-radius: 50%; border: 0; background: #fff; font-size: 26px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.micflot { bottom: 82px; background: #2e7d32; color: #fff; width: 62px; height: 62px; font-size: 30px; }
 .aviso { position: absolute; left: 10px; right: 76px; bottom: 16px; z-index: 1000; background: rgba(255,255,255,.92); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 .aviso:empty { display: none; }
 .etq { background: none; border: 0; box-shadow: none; color: #fff; font-weight: 700; font-size: 12px; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }

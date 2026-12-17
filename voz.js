@@ -502,6 +502,7 @@ if (typeof document !== 'undefined') (function () {
   }
 
   $('vozBtn').onclick = escuchar;
+  if ($('btnVozMapa')) $('btnVozMapa').onclick = () => { irA('cargar'); elegirForm('voz'); escuchar(); };
   $('vozEntender').onclick = entender;
   $('vozBorrar').onclick = () => { $('vozTxt').value = ''; props = []; pintar(); msg('vozMsg', ''); };
   $('salIns').onchange = window.salInsCambio;
