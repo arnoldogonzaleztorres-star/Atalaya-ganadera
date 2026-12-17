@@ -70,6 +70,8 @@ function campoDatos_() {
   var lluvias = [];
   try { lluvias = getAppDataLluvias() || []; } catch (e) { lluvias = []; }
   var estLluvia = {};
+  /* Campos válidos para la lluvia aunque todavía no tengan registros. Cada proyecto define LLUVIA_ESTABLECIMIENTOS (INAMBÚ: ['INAMBÚ','PLÁTANOS']; Las Ruinas: ['LAS RUINAS','ARRAYÁN','LA CASONA']). */
+  try { (typeof LLUVIA_ESTABLECIMIENTOS !== 'undefined' ? LLUVIA_ESTABLECIMIENTOS : []).forEach(function (e) { estLluvia[String(e).toUpperCase()] = true; }); } catch (e) {}
   lluvias.forEach(function (l) { if (l.establecimiento) estLluvia[String(l.establecimiento).toUpperCase()] = true; });
 
   var cerrados = [];
