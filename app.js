@@ -396,6 +396,7 @@ function renderCargar() {
   const pend = S.cola.filter((i) => i.tipo === 'lluvia').map((i) => ({ fecha: i.datos.fecha, establecimiento: i.datos.establecimiento, mm: i.datos.mm, pend: true }));
   const ult = pend.concat((S.datos.lluvias || []).slice().reverse()).slice(0, 6);
   $('lluUlt').innerHTML = ult.length ? 'Últimas: ' + ult.map((l) => `${fechaUY(l.fecha)} ${esc(l.establecimiento)} <b>${fmt(l.mm, 1)} mm</b>${l.pend ? '⏳' : ''}`).join(' · ') : '';
+  if (typeof salRender === 'function' && $('f-sal') && !$('f-sal').classList.contains('oculto')) salRender();
 }
 function renderLotesOrigen() {
   const ls = lotesSacables($('movOrigen').value);
@@ -416,8 +417,8 @@ function irCargarMov(origen, destino) {
 }
 function elegirForm(f) {
   document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.form === f));
-  $('f-mov').classList.toggle('oculto', f !== 'mov');
-  $('f-llu').classList.toggle('oculto', f !== 'llu');
+  ['voz', 'mov', 'llu', 'sal'].forEach((x) => { if ($('f-' + x)) $('f-' + x).classList.toggle('oculto', f !== x); });
+  if (f === 'sal' && typeof salRender === 'function') salRender();
 }
 
 async function guardarMovimiento(ev) {
@@ -465,6 +466,7 @@ function textoItem(it) {
   const d = it.datos || {};
   if (it.tipo === 'mover') return `🐄 ${fmt(d.cantidad)} ${esc(d.categoria)}: ${esc(nombrePot(d.origen))} → ${esc(nombrePot(d.destino))}`;
   if (it.tipo === 'lluvia') return `🌧 ${fmt(d.mm, 1)} mm · ${esc(d.establecimiento)}`;
+  if (it.tipo === 'puesta') return `🧂 ${fmt(d.cantidad)} ${esc(d.unidad || 'kg')} de ${esc(d.insumo)} · ${esc(nombrePot(d.potrero))}`;
   return esc(it.tipo);
 }
 function renderPendientes() {

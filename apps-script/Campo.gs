@@ -87,7 +87,8 @@ function campoDatos_() {
     cerrados: cerrados,
     lluvias: lluvias.slice(-400),
     establecimientosLluvia: Object.keys(estLluvia),
-    caravanas: campoCaravanas_()
+    caravanas: campoCaravanas_(),
+    insumos: campoInsumos_()
   };
 }
 
@@ -181,6 +182,13 @@ function campoAplicar_(it, usuario) {
                     observacion: String(d.observacion || ''), usuario: quien + ' (app campo)' });
     return 'Lluvia ' + d.mm + ' mm ' + d.fecha;
   }
+  if (it.tipo === 'puesta') {   // sal / ración puesta en un potrero (galpón)
+    if (typeof galRegistrar !== 'function') throw new Error('Esta planilla no tiene el módulo del galpón.');
+    var g = galRegistrar({ tipo: 'PUESTA', fecha: d.fecha, insumo: d.insumo, categoria: d.categoria || '', unidad: d.unidad || 'kg',
+      cantidad: Number(d.cantidad), bolsas: d.bolsas, kgBolsa: d.kgBolsa, potrero: d.potrero, potreroNombre: d.potreroNombre || '',
+      cabezas: d.cabezas, ha: '', detalle: (String(d.detalle || '').trim() ? String(d.detalle).trim() + ' · ' : '') + 'app campo (' + quien + ')' });
+    return 'Puesta ' + d.cantidad + ' ' + (d.unidad || 'kg') + ' de ' + d.insumo + ' en ' + d.potrero + (g && g.avisos && g.avisos.length ? ' · ' + g.avisos.join(' ') : '');
+  }
   throw new Error('Tipo de carga desconocido: ' + it.tipo);
 }
 
@@ -239,4 +247,16 @@ function potCambiarActivo(id, activar, nota) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/** Insumos del galpón para la app del campo: stock y kg por bolsa de la última entrada o puesta. */
+function campoInsumos_() {
+  if (typeof galDatos !== 'function') return [];
+  var d; try { d = galDatos(); } catch (e) { return []; }
+  var kgB = {};
+  (d.movs || []).forEach(function (m) { var k = String(m.insumo).toLowerCase(); if (!(k in kgB) && m.kgBolsa > 0 && (m.tipo === 'ENTRADA' || m.tipo === 'PUESTA')) kgB[k] = m.kgBolsa; });
+  return (d.insumos || []).map(function (x) {
+    return { nombre: x.nombre, categoria: x.categoria, unidad: x.unidad, stock: x.stock, kgBolsa: kgB[String(x.nombre).toLowerCase()] || '' };
+  });
 }

@@ -32,6 +32,14 @@ label { display: block; margin: 10px 0; font-size: 15px; color: #3b4f3b; }
 .seg { display: flex; gap: 8px; margin-bottom: 6px; }
 .seg button { flex: 1; padding: 12px; border-radius: 10px; border: 2px solid #2e7d32; background: #fff; color: #2e7d32; font-weight: 700; }
 .seg button.on { background: #2e7d32; color: #fff; }
+.seg button { padding: 10px 4px; font-size: 15px; }
+textarea { width: 100%; font: inherit; padding: 12px; border: 1px solid #b9c9b9; border-radius: 10px; background: #fff; margin-top: 8px; resize: vertical; }
+.mic { width: 100%; margin-top: 8px; padding: 22px 10px; border: 0; border-radius: 18px; background: #2e7d32; color: #fff; font-size: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mic span { font-size: 17px; font-weight: 700; }
+.mic.escuchando { background: #c62828; animation: latido 1.2s infinite; }
+.mic.sinmic { background: #90a490; }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(.97); } }
+.item.vozok { border-left: 5px solid #2e7d32; }
 .oculto { display: none !important; }
 .msg { margin-top: 10px; font-size: 15px; min-height: 1em; }
 .msg.ok { color: #1b5e20; } .msg.error { color: #b71c1c; }

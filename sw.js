@@ -1,9 +1,9 @@
 /* Atalaya Ganadera — © 2026 Arnoldo González Torres. Todos los derechos reservados.
  * Service worker: guarda la app y el mapa satelital en el celular para usarlos sin señal. */
-const APP_CACHE = 'atalaya-app-v3';
+const APP_CACHE = 'atalaya-app-v4';
 const TILE_CACHE = 'campo-tiles';
 const APP_FILES = [
-  './', './index.html', './app.js', './style.css', './manifest.webmanifest',
+  './', './index.html', './app.js', './voz.js', './style.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 const LIBS = [

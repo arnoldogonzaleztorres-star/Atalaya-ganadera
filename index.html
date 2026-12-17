@@ -49,11 +49,32 @@
     <section id="v-cargar" class="vista">
       <div class="pad">
         <div class="seg">
-          <button data-form="mov" class="on">🐄 Movimiento</button>
+          <button data-form="voz" class="on">🎤 Hablar</button>
+          <button data-form="mov">🐄 Mover</button>
           <button data-form="llu">🌧 Lluvia</button>
+          <button data-form="sal">🧂 Sal</button>
         </div>
 
-        <form id="f-mov" class="form">
+        <div id="f-voz" class="form">
+          <button type="button" id="vozBtn" class="mic">🎤<span>Tocá y hablá</span></button>
+          <textarea id="vozTxt" rows="3" placeholder="O escribí / usá el 🎙 del teclado. Ej.: moví 30 terneros de la Escuelita a la Invernada 32"></textarea>
+          <div class="acciones">
+            <button type="button" id="vozEntender" class="grande">Entender</button>
+            <button type="button" id="vozBorrar" class="grande sec">Borrar</button>
+          </div>
+          <div id="vozMsg" class="msg"></div>
+          <div id="vozRes"></div>
+          <div class="ayuda">
+            <b>Ejemplos:</b><br>
+            · moví 30 terneros de la Escuelita a la Invernada 32<br>
+            · ayer pasamos todas las vacas de la 13 a la 33<br>
+            · llovieron 25 milímetros (o: anteayer llovió 12 en Plátanos)<br>
+            · puse 8 bolsas de Agriprot en la Invernada 33<br>
+            Se pueden decir varias cosas juntas separadas por "después". Nada se guarda hasta que confirmás.
+          </div>
+        </div>
+
+        <form id="f-mov" class="form oculto">
           <label>Fecha <input type="date" id="movFecha" required></label>
           <label>Potrero de origen
             <select id="movOrigen" required></select>
@@ -81,6 +102,24 @@
           <div id="lluMsg" class="msg"></div>
           <div id="lluUlt" class="ayuda"></div>
         </form>
+
+        <form id="f-sal" class="form oculto">
+          <div id="salAviso" class="ayuda"></div>
+          <label>Fecha <input type="date" id="salFecha" required></label>
+          <label>Potrero <select id="salPot" required></select></label>
+          <label>Insumo del galpón <select id="salIns" required></select></label>
+          <div class="fila">
+            <label>Bolsas <input type="number" id="salBolsas" inputmode="decimal" min="0" step="0.5"></label>
+            <label>Kg por bolsa <input type="number" id="salKgB" inputmode="decimal" min="0" step="0.5" value="25"></label>
+          </div>
+          <div class="fila">
+            <label>Total (kg) <input type="number" id="salCant" inputmode="decimal" min="0" step="0.1" required></label>
+            <label>Cabezas <input type="number" id="salCab" inputmode="numeric" min="0"></label>
+          </div>
+          <label>Detalle <input type="text" id="salDet" placeholder="opcional"></label>
+          <button type="submit" class="grande">Guardar puesta</button>
+          <div id="salMsg" class="msg"></div>
+        </form>
       </div>
     </section>
 
@@ -100,7 +139,7 @@
         <h3>Campos</h3>
         <div id="listaCampos"></div>
         <button id="btnNuevoCampo" class="grande sec">＋ Agregar campo</button>
-        <p class="ayuda version"><b>Atalaya Ganadera</b> · v1<br>© 2026 Arnoldo González Torres. Todos los derechos reservados.<br>Uso permitido solo a los campos con clave de acceso otorgada por el autor.</p>
+        <p class="ayuda version"><b>Atalaya Ganadera</b> · v2 (🎤 voz)<br>© 2026 Arnoldo González Torres. Todos los derechos reservados.<br>Uso permitido solo a los campos con clave de acceso otorgada por el autor.</p>
       </div>
     </section>
   </main>
@@ -148,5 +187,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="voz.js"></script>
 </body>
 </html>
