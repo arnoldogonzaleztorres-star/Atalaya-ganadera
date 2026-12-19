@@ -27,6 +27,7 @@
     ancla.parentNode.insertBefore(d, ancla.nextSibling);
     document.getElementById('scBtn').addEventListener('click', simular);
     document.getElementById('scEsc').addEventListener('change', function () { if (S.scUlt) pintar(); });
+    cargarEscenarios().catch(function () {});
   }
 
   function cargarEscenarios() {
@@ -87,6 +88,7 @@
     var dif = function (l) { return hayB && l[2] !== '' && l[3] !== '' && l[3] != null ? l[2] - l[3] : ''; };
     var pct = function (l) { var d = dif(l); return d === '' || !l[3] ? '' : d / Math.abs(l[3]) * 100; };
     var col = function (l, d) { if (d === '' || l[4] === 'n' || Math.abs(d) < 0.5) return ''; return d > 0 ? 'color:#1E4D2B;font-weight:700' : 'color:#C0392B;font-weight:700'; };
+    var corto = function (s) { s = String(s || ''); return s.length > 20 ? s.slice(0, 19) + '…' : s; };
     var get = function (nombre) { return lineas.find(function (l) { return l[0] === nombre; }); };
 
     // indicadores de arriba
@@ -108,9 +110,9 @@
       'Todavía no hay un cierre proyectado guardado para comparar. Cuando des por buena la Proyección, guardala como escenario (Proyección → Escenarios, por ejemplo “Presupuesto 26-27”): desde ese momento se mide cuánto te apartás.') + '</div>';
 
     // tabla
-    h += '<div class="scroll"><table><tr><th></th><th class="n">Real ' + ESC(et) + '<div class="muted" style="font-weight:normal">cierre ficticio · ' + r.corte.dias + ' días</div></th>' +
+    h += '<div class="scroll"><table><tr><th style="min-width:170px"></th><th class="n">Real ' + ESC(et) + '<div class="muted" style="font-weight:normal">cierre ficticio · ' + r.corte.dias + ' días</div></th>' +
       '<th class="n">Cierre estimado 30/6<div class="muted" style="font-weight:normal">real + lo que falta</div></th><th class="n">US$/ha</th>' +
-      (hayB ? '<th class="n">Proyectado<div class="muted" style="font-weight:normal">' + ESC(esc0.nombre) + '</div></th><th class="n">Desvío</th><th class="n">%</th>' : '') + '</tr>' +
+      (hayB ? '<th class="n" title="' + ESC(esc0.nombre) + '">Proyectado<div class="muted" style="font-weight:normal;white-space:nowrap">' + ESC(corto(esc0.nombre)) + '</div></th><th class="n">Desvío</th><th class="n">%</th>' : '') + '</tr>' +
       lineas.map(function (l) {
         var x = dif(l), p = pct(l), b = l[6] ? 'g' : '';
         return '<tr class="' + b + '"><td>' + (l[6] ? '<b>' + l[0] + '</b>' : l[0]) + '</td><td class="n ' + (l[1] < 0 ? 'neg' : '') + '">' + n(l[1], l[5]) + '</td>' +
