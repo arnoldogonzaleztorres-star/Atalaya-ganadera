@@ -1,0 +1,153 @@
+<!-- ═════════ SIMULACIÓN DE CIERRE (V-SIM 19/12/2026) · Tablero ═════════
+     "¿Cómo vamos?": cierre del ejercicio estimado con lo que se sabe hoy (lo real hasta hoy + lo que falta según la
+     Proyección, que ya deja que lo real reemplace a lo proyectado en los meses pasados) contra el cierre que se había
+     proyectado (un escenario guardado en Proyección → Escenarios). Usa apiRealAHoy, apiProyCalcular y apiProyDatos
+     (no necesita cambios en el servidor). -->
+<script>
+(function () {
+  var F0 = function (v) { return typeof f0 === 'function' ? f0(v) : Math.round(v).toLocaleString('es-UY'); };
+  var FM = function (v, d) { return typeof fm === 'function' ? fm(v, d) : Number(v).toLocaleString('es-UY', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  var ESC = function (s) { return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var AB = function (v) { return v === '' || v == null || !isFinite(v) ? '' : Math.abs(Number(v)); };
+  var NUM = function (v) { return v === '' || v == null || !isFinite(Number(v)) ? '' : Number(v); };
+  var NEG = function (v) { var a = AB(v); return a === '' ? '' : -a; };
+  var SUMNEG = function (a, b) { var x = AB(a), y = AB(b); return x === '' && y === '' ? '' : -((x || 0) + (y || 0)); };
+
+  function card() {
+    if (document.getElementById('scCard')) return;
+    var ancla = document.getElementById('tbAvisos'); if (!ancla) return;
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'scCard';
+    d.innerHTML = '<h2>🔮 ¿Cómo vamos? Simulación de cierre</h2>' +
+      '<p class="muted" style="margin-top:0">Cierra el ejercicio “de mentira” con lo que se sabe hoy: <b>lo real hasta hoy + lo que falta según la Proyección</b>, ' +
+      'y lo compara con el <b>cierre que se había proyectado</b> (un escenario guardado en Proyección → Escenarios). No guarda ni cambia nada.</p>' +
+      '<div class="fila" style="max-width:680px;align-items:flex-end;margin-bottom:8px">' +
+      '<div><label for="scEsc" style="margin-top:0">Comparar contra el cierre proyectado</label><select id="scEsc"><option value="">Cargando escenarios…</option></select></div>' +
+      '<div style="flex:0 0 auto"><button class="btn" type="button" id="scBtn">🔮 Simular cierre</button></div></div>' +
+      '<div id="msgSc" class="msg"></div><div id="scRes"></div>';
+    ancla.parentNode.insertBefore(d, ancla.nextSibling);
+    document.getElementById('scBtn').addEventListener('click', simular);
+    document.getElementById('scEsc').addEventListener('change', function () { if (S.scUlt) pintar(); });
+  }
+
+  function cargarEscenarios() {
+    if (S.scEscOk) return Promise.resolve(S.scEsc || []);
+    return call('apiProyDatos').then(function (d) {
+      var L = (d && d.escenarios) || []; S.scEsc = L; S.scEscOk = true;
+      var sel = document.getElementById('scEsc'); if (!sel) return L;
+      var prev = sel.value, base = L.findIndex(function (x) { return /base|presupuesto|original/i.test(x.nombre); });
+      sel.innerHTML = L.length ? L.map(function (x, i) { return '<option value="' + i + '">' + ESC(x.nombre) + ' (' + ESC(String(x.guardado).slice(0, 10)) + ')</option>'; }).join('') +
+        '<option value="-1">— ninguno: solo el cierre estimado —</option>' : '<option value="-1">No hay escenarios guardados</option>';
+      sel.value = prev !== '' && sel.querySelector('option[value="' + prev + '"]') ? prev : String(L.length ? (base >= 0 ? base : 0) : -1);
+      return L;
+    });
+  }
+
+  function simular() {
+    var b = document.getElementById('scBtn'); b.disabled = true;
+    msg('msgSc', 'Calculando el cierre estimado (real + lo que falta de la Proyección)…', 'warn');
+    var corte = (S.tb && S.tb.corte && S.tb.corte.clave) || 'HOY';
+    Promise.all([call('apiRealAHoy', corte), call('apiProyCalcular'), cargarEscenarios()]).then(function (v) {
+      S.tb = v[0]; S.tbProy = v[1]; S.scUlt = true;
+      try { pintarTablero(); } catch (e) {}
+      pintar(); document.getElementById('msgSc').className = 'msg';
+      var res = document.getElementById('scCard'); if (res && res.scrollIntoView) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(function (e) { msg('msgSc', e, 'err'); }).then(function () { b.disabled = false; });
+  }
+
+  function pintar() {
+    var r = S.tb, P = S.tbProy; if (!r || !r.economico || !P || !P.clave) return;
+    var E = r.economico, F = r.fisico, B = r.balance, K = P.clave, ha = P.hectareas || r.hectareas || 0;
+    var sel = document.getElementById('scEsc'), iEsc = sel ? Number(sel.value) : -1;
+    var esc0 = iEsc >= 0 && S.scEsc ? S.scEsc[iEsc] : null, Bc = esc0 ? (esc0.clave || {}) : null;
+    var et = r.corte.etiqueta, hayB = !!Bc;
+    var lineas = [
+      // concepto, real a hoy, estimado 30/6, proyectado, tipo (u = US$, k = kg, n = neutro), decimales, negrita, en el gráfico
+      ['Ventas de hacienda', E.ventas, NUM(K.ventas), Bc && NUM(Bc.ventas), 'u', 0, 0, 1],
+      ['Compras de hacienda', NEG(E.compras), NEG(K.compras), Bc && NEG(Bc.compras), 'u', 0, 0, 1],
+      ['Diferencia de inventario', E.ddi, NUM(K.diferenciaInventario), Bc && NUM(Bc.diferenciaInventario), 'u', 0, 0, 1],
+      ['Producto bruto', E.pb, NUM(K.productoBruto), Bc && NUM(Bc.productoBruto), 'u', 0, 1, 0],
+      ['Costos directos', NEG(E.costosDirectos), NEG(K.costosDirectos), Bc && NEG(Bc.costosDirectos), 'u', 0, 0, 1],
+      ['Costos de estructura (con depreciación)', NEG(E.costosEstructura), SUMNEG(K.costosEstructura, K.depreciacion), Bc && SUMNEG(Bc.costosEstructura, Bc.depreciacion), 'u', 0, 0, 1],
+      ['Ingreso de capital (IK)', E.ik, NUM(K.ingresoCapital), Bc && NUM(Bc.ingresoCapital), 'u', 0, 1, 0],
+      ['Renta', NEG(E.renta), NEG(K.renta), Bc && NEG(Bc.renta), 'u', 0, 0, 1],
+      ['Intereses', NEG(E.intereses), NEG(K.intereses), Bc && NEG(Bc.intereses), 'u', 0, 0, 1],
+      ['Ingreso neto', E.ingresoNeto, NUM(K.ingresoNeto), Bc && NUM(Bc.ingresoNeto), 'u', 0, 1, 0],
+      ['Resultado por tenencia', E.tenencia, NUM(K.tenencia), Bc && NUM(Bc.tenencia), 'u', 0, 0, 1],
+      ['Resultado económico global', E.resultadoTotal, NUM(K.resultadoTotal), Bc && NUM(Bc.resultadoTotal), 'u', 0, 1, 0],
+      ['Carne vacuna (kg)', F.kgVacunos, NUM(K.kgVacunos), Bc && NUM(Bc.kgVacunos), 'k', 0, 0, 0],
+      ['Carne vacuna (kg/ha)', F.kgVacunosHa, NUM(K.kgVacunosHa), Bc && NUM(Bc.kgVacunosHa), 'k', 1, 0, 0],
+      ['Carne ovina (kg)', F.kgOvinos, NUM(K.kgOvinos), Bc && NUM(Bc.kgOvinos), 'k', 0, 0, 0],
+      ['Carga promedio (UG/ha)', F.cargaUGha, NUM(K.cargaUGha), Bc && NUM(Bc.cargaUGha), 'n', 2, 0, 0],
+      ['Vacunos (cabezas)', F.cabezasHoy, NUM(K.vacunosCierre), Bc && NUM(Bc.vacunosCierre), 'n', 0, 0, 0],
+      ['Caja y bancos', B.corte.caja, NUM(K.cajaFinal), Bc && NUM(Bc.cajaFinal), 'u', 0, 0, 0],
+      ['Patrimonio', B.corte.patrimonio, NUM(K.patrimonioCierre), Bc && NUM(Bc.patrimonioCierre), 'u', 0, 1, 0]
+    ].filter(function (l) { return !(l[0] === 'Intereses' && !AB(l[1]) && !AB(l[2]) && !(l[3] && AB(l[3]))) && !(l[0] === 'Carne ovina (kg)' && !AB(l[1]) && !AB(l[2])); });
+
+    var n = function (v, d) { return v === '' || v == null || !isFinite(v) ? '' : FM(v, d); };
+    var dif = function (l) { return hayB && l[2] !== '' && l[3] !== '' && l[3] != null ? l[2] - l[3] : ''; };
+    var pct = function (l) { var d = dif(l); return d === '' || !l[3] ? '' : d / Math.abs(l[3]) * 100; };
+    var col = function (l, d) { if (d === '' || l[4] === 'n' || Math.abs(d) < 0.5) return ''; return d > 0 ? 'color:#1E4D2B;font-weight:700' : 'color:#C0392B;font-weight:700'; };
+    var get = function (nombre) { return lineas.find(function (l) { return l[0] === nombre; }); };
+
+    // indicadores de arriba
+    var kp = function (t, l, unidad, d) {
+      if (!l) return '';
+      var x = dif(l), p = pct(l), u = unidad === 'US$';
+      var v = u ? 'US$ ' + F0(l[2]) : n(l[2], d) + ' ' + unidad;
+      var sub = hayB && (l[3] === '' || l[3] == null) ? 'sin dato en el escenario' : hayB ? 'proyectado ' + (u ? 'US$ ' + F0(l[3]) : n(l[3], d) + ' ' + unidad) + ' · <span style="' + col(l, x) + '">' + (x >= 0 ? '+' : '') + (u ? F0(x) : n(x, d)) + (p !== '' ? ' (' + (p >= 0 ? '+' : '') + FM(p, 0) + ' %)' : '') + '</span>'
+        : (ha && u ? FM(l[2] / ha, 1) + ' US$/ha' : '');
+      return '<div class="kpi" style="cursor:default"><span class="t">' + t + '</span><span class="v num ' + (l[2] < 0 ? 'neg' : '') + '">' + v + '</span><span class="s">' + sub + '</span></div>';
+    };
+    var h = '<div class="grid g4" style="margin:8px 0 12px">' +
+      kp('Ingreso neto al cierre (estimado)', get('Ingreso neto'), 'US$') +
+      kp('Resultado global al cierre (estimado)', get('Resultado económico global'), 'US$') +
+      kp('Ingreso de capital al cierre (estimado)', get('Ingreso de capital (IK)'), 'US$') +
+      kp('Carne vacuna al cierre (estimada)', get('Carne vacuna (kg/ha)'), 'kg/ha', 1) + '</div>';
+
+    if (!hayB) h += '<div class="msg warn" style="display:block">' + (S.scEsc && S.scEsc.length ? 'Elegí arriba contra qué escenario comparar para ver el desvío.' :
+      'Todavía no hay un cierre proyectado guardado para comparar. Cuando des por buena la Proyección, guardala como escenario (Proyección → Escenarios, por ejemplo “Presupuesto 26-27”): desde ese momento se mide cuánto te apartás.') + '</div>';
+
+    // tabla
+    h += '<div class="scroll"><table><tr><th></th><th class="n">Real ' + ESC(et) + '<div class="muted" style="font-weight:normal">cierre ficticio · ' + r.corte.dias + ' días</div></th>' +
+      '<th class="n">Cierre estimado 30/6<div class="muted" style="font-weight:normal">real + lo que falta</div></th><th class="n">US$/ha</th>' +
+      (hayB ? '<th class="n">Proyectado<div class="muted" style="font-weight:normal">' + ESC(esc0.nombre) + '</div></th><th class="n">Desvío</th><th class="n">%</th>' : '') + '</tr>' +
+      lineas.map(function (l) {
+        var x = dif(l), p = pct(l), b = l[6] ? 'g' : '';
+        return '<tr class="' + b + '"><td>' + (l[6] ? '<b>' + l[0] + '</b>' : l[0]) + '</td><td class="n ' + (l[1] < 0 ? 'neg' : '') + '">' + n(l[1], l[5]) + '</td>' +
+          '<td class="n ' + (l[2] < 0 ? 'neg' : '') + '">' + n(l[2], l[5]) + '</td><td class="n muted">' + (l[4] === 'u' && ha && l[2] !== '' ? FM(l[2] / ha, 1) : '') + '</td>' +
+          (hayB ? '<td class="n ' + (l[3] < 0 ? 'neg' : '') + '">' + n(l[3], l[5]) + '</td><td class="n" style="' + col(l, x) + '">' + (x === '' ? '' : (x > 0 ? '+' : '') + n(x, l[5])) + '</td>' +
+            '<td class="n muted">' + (p === '' || l[4] === 'n' ? '' : (p > 0 ? '+' : '') + FM(p, 0)) + '</td>' : '') + '</tr>';
+      }).join('') + '</table></div>';
+
+    // de dónde viene la diferencia
+    if (hayB) {
+      var g = lineas.filter(function (l) { return l[7] && dif(l) !== '' && Math.abs(dif(l)) >= 0.5; }).map(function (l) { return { t: l[0], v: dif(l) }; });
+      var tot = dif(get('Resultado económico global')); if (tot === '') tot = 0;
+      var mx = Math.max.apply(null, g.map(function (x) { return Math.abs(x.v); }).concat([1]));
+      g.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+      h += '<h3 style="margin:18px 0 6px">¿De dónde viene la diferencia con lo proyectado?</h3>' +
+        '<p class="muted" style="margin:0 0 8px">Cada barra suma (verde) o resta (rojo) al resultado global contra lo proyectado. Total: <b style="' + col(['', '', '', '', 'u'], tot) + '">' + (tot >= 0 ? '+' : '') + 'US$ ' + F0(tot) + '</b>.</p>' +
+        g.map(function (x) {
+          var w = Math.round(Math.abs(x.v) / mx * 40), pos = x.v >= 0;
+          return '<div style="display:grid;grid-template-columns:minmax(120px,230px) 1fr;align-items:center;gap:8px;margin:3px 0">' +
+            '<span style="font-size:14px">' + x.t + '</span><div style="position:relative;height:22px;background:linear-gradient(to right,transparent calc(50% - 1px),#bbb calc(50% - 1px),#bbb calc(50% + 1px),transparent calc(50% + 1px))">' +
+            '<div style="position:absolute;top:3px;height:16px;border-radius:3px;' + (pos ? 'left:50%' : 'right:50%') + ';width:' + Math.max(w, 0.5) + '%;background:' + (pos ? '#1E4D2B' : '#C0392B') + '"></div>' +
+            '<span class="num" style="position:absolute;top:2px;font-size:12px;font-weight:700;' + (pos ? 'right:2px' : 'left:2px') + '">' + (pos ? '+' : '') + F0(x.v) + '</span></div></div>';
+        }).join('');
+    }
+    h += '<p class="muted" style="margin-top:10px">El <b>cierre estimado</b> toma lo real de los meses que pasaron (compras, ventas, gastos con código y hacienda del stock real) y lo de la Proyección para los meses que faltan; ' +
+      'la hacienda al 30/6 se valúa con los precios de cierre de la Proyección. La columna <b>Real</b> es el cierre ficticio a la fecha, como si se cerrara la carpeta hoy (período parcial). ' +
+      (hayB ? 'El <b>proyectado</b> es la foto del escenario “' + ESC(esc0.nombre) + '” guardado el ' + ESC(esc0.guardado) + '. ' : '') +
+      'Desvío = estimado − proyectado: en verde lo que mejora el resultado, en rojo lo que lo empeora (en costos, gastar más da rojo).</p>';
+    document.getElementById('scRes').innerHTML = h;
+  }
+
+  // la tarjeta aparece sola en el Tablero; los escenarios se traen la primera vez que se pinta
+  if (typeof pintarTablero === 'function') {
+    var orig = pintarTablero;
+    pintarTablero = function () { var x = orig.apply(this, arguments); try { card(); if (!S.scEscOk && !S.scEscPidiendo) { S.scEscPidiendo = true; cargarEscenarios().catch(function () { S.scEscPidiendo = false; }); } } catch (e) {} return x; };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', card); else card();
+})();
+</script>
+<!-- ═════════ FIN SIMULACIÓN DE CIERRE ═════════ -->
